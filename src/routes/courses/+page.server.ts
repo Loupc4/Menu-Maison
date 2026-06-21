@@ -44,7 +44,7 @@ export const actions: Actions = {
 
 	generate: async () => {
 		const weekStart = startOfWeekMonday(todayISO());
-		const count = await generateFromPlanning(weekStart, addDays(weekStart, 13));
-		return { generated: count };
+		const result = await generateFromPlanning(weekStart, addDays(weekStart, 13));
+		return { generated: result.added, skippedInStock: result.skippedInStock };
 	}
 };

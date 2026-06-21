@@ -60,6 +60,8 @@ export const recipe = sqliteTable('recipe', {
 	prepMinutes: integer('prep_minutes'),
 	cookMinutes: integer('cook_minutes'),
 	servings: integer('servings'),
+	calories: integer('calories'), // kcal par portion, si connu
+
 	createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
 	createdAt: integer('created_at', { mode: 'timestamp' })
 		.notNull()
@@ -121,6 +123,8 @@ export const mealPlan = sqliteTable('meal_plan', {
 	slot: text('slot', { enum: mealSlotEnum }).notNull(),
 	recipeId: text('recipe_id').references(() => recipe.id, { onDelete: 'set null' }),
 	note: text('note'),
+	isExternal: integer('is_external', { mode: 'boolean' }).notNull().default(false), // repas extérieur (resto, etc.)
+	cookedAt: integer('cooked_at', { mode: 'timestamp' }), // renseigné quand le repas a été cuisiné
 	assignedTo: text('assigned_to').references(() => user.id, { onDelete: 'set null' }),
 	createdAt: integer('created_at', { mode: 'timestamp' })
 		.notNull()
@@ -164,6 +168,7 @@ export const pantryItem = sqliteTable('pantry_item', {
 	quantity: text('quantity'),
 	unit: text('unit'),
 	category: text('category'),
+	location: text('location'), // Frigo, Placard, Cellier, Congélateur…
 	expiresAt: text('expires_at'), // YYYY-MM-DD, optional
 	updatedAt: integer('updated_at', { mode: 'timestamp' })
 		.notNull()

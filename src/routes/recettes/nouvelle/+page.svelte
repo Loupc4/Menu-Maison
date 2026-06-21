@@ -13,6 +13,7 @@
 		prepMinutes: number | null;
 		cookMinutes: number | null;
 		servings: number | null;
+		calories: number | null;
 		ingredients: { name: string; quantity: string; unit: string }[];
 		utensils: { id: string }[];
 		tags: { name: string }[];

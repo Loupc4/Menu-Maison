@@ -20,6 +20,7 @@ export type RecipeInput = {
 	prepMinutes?: number | null;
 	cookMinutes?: number | null;
 	servings?: number | null;
+	calories?: number | null;
 	ingredients: IngredientInput[];
 	utensilIds: string[];
 	tagNames: string[];
@@ -88,6 +89,7 @@ export async function createRecipe(input: RecipeInput, createdBy: string) {
 			prepMinutes: input.prepMinutes ?? null,
 			cookMinutes: input.cookMinutes ?? null,
 			servings: input.servings ?? null,
+			calories: input.calories ?? null,
 			createdBy
 		})
 		.returning();
@@ -108,6 +110,7 @@ export async function updateRecipe(id: string, input: RecipeInput) {
 			prepMinutes: input.prepMinutes ?? null,
 			cookMinutes: input.cookMinutes ?? null,
 			servings: input.servings ?? null,
+			calories: input.calories ?? null,
 			updatedAt: new Date()
 		})
 		.where(eq(recipe.id, id));
@@ -147,7 +150,14 @@ async function attachRelations<T extends { id: string }>(recipes: T[]) {
 	}));
 }
 
-export async function listRecipes(filters: { search?: string; utensilId?: string; tagId?: string }) {
+export type RecipeSort = 'title' | 'time' | 'calories' | 'recent';
+
+export async function listRecipes(filters: {
+	search?: string;
+	utensilId?: string;
+	tagId?: string;
+	sort?: RecipeSort;
+}) {
 	const conditions = [];
 	if (filters.search) {
 		conditions.push(
@@ -155,7 +165,7 @@ export async function listRecipes(filters: { search?: string; utensilId?: string
 		);
 	}
 
-	let rows = await db
+	const rows = await db
 		.select()
 		.from(recipe)
 		.where(conditions.length ? conditions[0] : undefined)
@@ -168,6 +178,22 @@ export async function listRecipes(filters: { search?: string; utensilId?: string
 	}
 	if (filters.tagId) {
 		withRelations = withRelations.filter((r) => r.tags.some((t) => t.id === filters.tagId));
+	}
+
+	const total = (r: (typeof withRelations)[number]) => (r.prepMinutes ?? 0) + (r.cookMinutes ?? 0);
+	const nullsLast = (v: number | null | undefined) => (v == null || v === 0 ? Infinity : v);
+
+	switch (filters.sort) {
+		case 'time':
+			withRelations.sort((a, b) => nullsLast(total(a)) - nullsLast(total(b)));
+			break;
+		case 'calories':
+			withRelations.sort((a, b) => nullsLast(a.calories) - nullsLast(b.calories));
+			break;
+		case 'recent':
+			withRelations.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+			break;
+		// 'title' : déjà trié alphabétiquement par la requête
 	}
 
 	return withRelations;
@@ -215,6 +241,7 @@ export function parseRecipeForm(formData: FormData): RecipeInput {
 		prepMinutes: toInt(formData.get('prepMinutes')),
 		cookMinutes: toInt(formData.get('cookMinutes')),
 		servings: toInt(formData.get('servings')),
+		calories: toInt(formData.get('calories')),
 		ingredients,
 		utensilIds: formData.getAll('utensilIds').map(String),
 		tagNames: String(formData.get('tags') ?? '')

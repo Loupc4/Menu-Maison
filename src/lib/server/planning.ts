@@ -15,6 +15,8 @@ export async function getWeekPlan(weekStart: string) {
 				note: mealPlan.note,
 				recipeId: mealPlan.recipeId,
 				recipeTitle: recipe.title,
+				isExternal: mealPlan.isExternal,
+				cookedAt: mealPlan.cookedAt,
 				assignedTo: mealPlan.assignedTo,
 				assignedToName: user.name
 			})
@@ -40,22 +42,85 @@ export async function getWeekPlan(weekStart: string) {
 export async function setMealSlot(
 	date: string,
 	slot: MealSlot,
-	data: { recipeId: string | null; note: string | null; assignedTo: string | null }
+	data: {
+		recipeId: string | null;
+		note: string | null;
+		assignedTo: string | null;
+		isExternal?: boolean;
+	}
 ) {
+	const values = {
+		recipeId: data.recipeId,
+		note: data.note,
+		assignedTo: data.assignedTo,
+		isExternal: data.isExternal ?? false
+	};
+
 	const [existing] = await db
 		.select({ id: mealPlan.id })
 		.from(mealPlan)
 		.where(and(eq(mealPlan.date, date), eq(mealPlan.slot, slot)));
 
 	if (existing) {
-		await db.update(mealPlan).set(data).where(eq(mealPlan.id, existing.id));
+		await db.update(mealPlan).set(values).where(eq(mealPlan.id, existing.id));
 	} else {
-		await db.insert(mealPlan).values({ date, slot, ...data });
+		await db.insert(mealPlan).values({ date, slot, ...values });
 	}
+}
+
+export async function setExternalSlot(date: string, slot: MealSlot, note: string | null) {
+	await setMealSlot(date, slot, { recipeId: null, note, assignedTo: null, isExternal: true });
 }
 
 export async function clearMealSlot(date: string, slot: MealSlot) {
 	await db.delete(mealPlan).where(and(eq(mealPlan.date, date), eq(mealPlan.slot, slot)));
+}
+
+// Remplit les créneaux VIDES de la semaine avec des recettes au hasard,
+// sans répéter le même plat deux créneaux de suite.
+export async function randomizeWeek(weekStart: string) {
+	const dates = weekDates(weekStart);
+	const slots: MealSlot[] = ['midi', 'soir'];
+
+	const recipes = await db.select({ id: recipe.id }).from(recipe);
+	if (recipes.length === 0) return 0;
+
+	const existing = await db
+		.select({
+			date: mealPlan.date,
+			slot: mealPlan.slot,
+			recipeId: mealPlan.recipeId,
+			isExternal: mealPlan.isExternal
+		})
+		.from(mealPlan)
+		.where(inArray(mealPlan.date, dates));
+
+	const pickRandom = (avoid: string | null) => {
+		let id = recipes[Math.floor(Math.random() * recipes.length)].id;
+		for (let guard = 0; recipes.length > 1 && id === avoid && guard < 12; guard++) {
+			id = recipes[Math.floor(Math.random() * recipes.length)].id;
+		}
+		return id;
+	};
+
+	let previous: string | null = null;
+	let filled = 0;
+
+	for (const date of dates) {
+		for (const slot of slots) {
+			const current = existing.find((m) => m.date === date && m.slot === slot);
+			if (current && (current.recipeId || current.isExternal)) {
+				previous = current.recipeId ?? null; // garde le contexte pour éviter un doublon adjacent
+				continue;
+			}
+			const recipeId = pickRandom(previous);
+			await setMealSlot(date, slot, { recipeId, note: null, assignedTo: null, isExternal: false });
+			previous = recipeId;
+			filled++;
+		}
+	}
+
+	return filled;
 }
 
 export async function toggleDayFlag(date: string, field: 'isCookingDay' | 'isShoppingDay') {

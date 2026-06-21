@@ -11,6 +11,7 @@ export type ImportedRecipe = {
 	prepMinutes: number | null;
 	cookMinutes: number | null;
 	servings: number | null;
+	calories: number | null;
 	ingredients: { name: string; quantity: string; unit: string }[];
 	// Renseignés par l'utilisateur ensuite, pas déduits de la page :
 	utensils: { id: string }[];
@@ -181,6 +182,7 @@ function mapRecipe(r: Record<string, unknown>, sourceUrl: string): ImportedRecip
 		prepMinutes: parseDuration(r.prepTime),
 		cookMinutes: parseDuration(r.cookTime),
 		servings: parseYield(r.recipeYield),
+		calories: parseCalories(r.nutrition),
 		ingredients: parseIngredients(r.recipeIngredient),
 		utensils: [],
 		tags: []
@@ -216,6 +218,14 @@ function parseDuration(d: unknown): number | null {
 	if (!m) return null;
 	const total = Number(m[1] || 0) * 1440 + Number(m[2] || 0) * 60 + Number(m[3] || 0);
 	return total > 0 ? total : null;
+}
+
+function parseCalories(nutrition: unknown): number | null {
+	if (!nutrition || typeof nutrition !== 'object') return null;
+	const cal = (nutrition as Record<string, unknown>).calories;
+	if (cal == null) return null;
+	const m = String(cal).match(/\d+/);
+	return m ? Number(m[0]) : null;
 }
 
 function parseYield(y: unknown): number | null {

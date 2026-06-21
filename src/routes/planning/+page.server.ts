@@ -1,6 +1,13 @@
 import { db } from '$lib/server/db';
 import { recipe, user, type MealSlot } from '$lib/server/db/schema';
-import { clearMealSlot, getWeekPlan, setMealSlot, toggleDayFlag } from '$lib/server/planning';
+import {
+	clearMealSlot,
+	getWeekPlan,
+	randomizeWeek,
+	setExternalSlot,
+	setMealSlot,
+	toggleDayFlag
+} from '$lib/server/planning';
 import { addDays, startOfWeekMonday, todayISO } from '$lib/date';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -51,11 +58,26 @@ export const actions: Actions = {
 		await setMealSlot(date, slot, { recipeId, note: null, assignedTo });
 	},
 
+	setExternal: async ({ request }) => {
+		const formData = await request.formData();
+		const date = String(formData.get('date'));
+		const slot = String(formData.get('slot')) as MealSlot;
+		const note = String(formData.get('note') ?? '').trim() || null;
+		await setExternalSlot(date, slot, note);
+	},
+
 	clearSlot: async ({ request }) => {
 		const formData = await request.formData();
 		const date = String(formData.get('date'));
 		const slot = String(formData.get('slot')) as MealSlot;
 		await clearMealSlot(date, slot);
+	},
+
+	randomize: async ({ request }) => {
+		const formData = await request.formData();
+		const weekStart = startOfWeekMonday(String(formData.get('weekStart') ?? todayISO()));
+		const count = await randomizeWeek(weekStart);
+		return { randomized: count };
 	},
 
 	toggleFlag: async ({ request }) => {

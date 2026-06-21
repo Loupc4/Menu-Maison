@@ -21,6 +21,7 @@
 			prepMinutes: number | null;
 			cookMinutes: number | null;
 			servings: number | null;
+			calories: number | null;
 			ingredients: Ingredient[];
 			utensils: { id: string }[];
 			tags: { name: string }[];
@@ -93,7 +94,7 @@
 				value={initial?.cookMinutes ?? ''}
 			/>
 		</label>
-		<label class="floating-label col-span-2 sm:col-span-1">
+		<label class="floating-label">
 			<span>Convives</span>
 			<input
 				type="number"
@@ -101,6 +102,16 @@
 				class="input w-full"
 				min="1"
 				value={initial?.servings ?? ''}
+			/>
+		</label>
+		<label class="floating-label">
+			<span>Kcal / pers.</span>
+			<input
+				type="number"
+				name="calories"
+				class="input w-full"
+				min="0"
+				value={initial?.calories ?? ''}
 			/>
 		</label>
 	</div>

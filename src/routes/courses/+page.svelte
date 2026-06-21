@@ -35,7 +35,10 @@
 	<div class="alert alert-success mb-4 text-sm">
 		{form.generated > 0
 			? `${form.generated} article(s) ajouté(s) depuis le planning (14 prochains jours).`
-			: "Rien à ajouter — tout est déjà dans la liste ou au stock."}
+			: 'Rien à ajouter — tout est déjà dans la liste ou au stock.'}
+		{#if form.skippedInStock > 0}
+			<span class="opacity-80">· {form.skippedInStock} ignoré(s) car déjà en stock 📦</span>
+		{/if}
 	</div>
 {/if}
 

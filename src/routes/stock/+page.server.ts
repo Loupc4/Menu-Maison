@@ -20,6 +20,7 @@ export const actions: Actions = {
 			quantity: String(formData.get('quantity') ?? '').trim() || null,
 			unit: String(formData.get('unit') ?? '').trim() || null,
 			category: String(formData.get('category') ?? '').trim() || null,
+			location: String(formData.get('location') ?? '').trim() || null,
 			expiresAt: String(formData.get('expiresAt') ?? '').trim() || null
 		});
 	},

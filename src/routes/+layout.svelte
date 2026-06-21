@@ -23,7 +23,7 @@
 
 {#if data.user}
 	<div class="bg-base-100 min-h-screen">
-		<div class="navbar bg-base-100 border-base-200 sticky top-0 z-30 border-b px-4">
+		<div class="navbar bg-base-100/90 border-base-300 sticky top-0 z-30 border-b px-4 shadow-sm backdrop-blur">
 			<div class="navbar-start">
 				<div class="dropdown lg:hidden">
 					<div tabindex="0" role="button" class="btn btn-ghost btn-circle">
@@ -54,10 +54,13 @@
 						{/each}
 					</ul>
 				</div>
-				<a href="/" class="btn btn-ghost text-lg font-bold">🍽️ Menu Maison</a>
+				<a href="/" class="btn btn-ghost gap-2 text-lg font-extrabold tracking-tight">
+					<span class="bg-primary text-primary-content grid h-9 w-9 place-items-center rounded-full text-lg shadow-sm">🍽️</span>
+					<span>Menu <span class="text-primary">Maison</span></span>
+				</a>
 			</div>
 			<div class="navbar-center hidden lg:flex">
-				<ul class="menu menu-horizontal gap-1 px-1">
+				<ul class="menu menu-horizontal gap-1 px-1 font-medium">
 					{#each navItems as item (item.href)}
 						<li>
 							<a href={item.href} class:menu-active={isActive(item.href)}>

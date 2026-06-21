@@ -36,6 +36,7 @@
 	{#if r.prepMinutes}<span class="badge badge-outline">⏱️ Prépa {r.prepMinutes} min</span>{/if}
 	{#if r.cookMinutes}<span class="badge badge-outline">🔥 Cuisson {r.cookMinutes} min</span>{/if}
 	{#if r.servings}<span class="badge badge-outline">👥 {r.servings} pers.</span>{/if}
+	{#if r.calories}<span class="badge badge-warning badge-outline">🔥 {r.calories} kcal</span>{/if}
 	{#each r.utensils as u (u.id)}<span class="badge badge-primary badge-outline">{u.icon} {u.name}</span>{/each}
 	{#each r.tags as t (t.id)}<span class="badge badge-ghost">{t.name}</span>{/each}
 </div>
