@@ -1,0 +1,32 @@
+# Dépendances / build : reconstruits dans l'image (ne JAMAIS copier node_modules
+# de l'hôte Windows, le binaire natif better-sqlite3 ne serait pas compatible Linux)
+node_modules
+build
+.svelte-kit
+
+# Bases SQLite locales
+*.db
+*.db-shm
+*.db-wal
+data
+
+# Env & secrets (sauf l'exemple)
+.env
+.env.*
+!.env.example
+
+# Git / éditeur / outils
+.git
+.gitignore
+.vscode
+.claude
+.prettierignore
+.prettierrc
+eslint.config.js
+
+# Méta (inutile dans l'image)
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+.github

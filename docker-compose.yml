@@ -1,0 +1,36 @@
+services:
+  menu-maison:
+    container_name: menu-maison
+    restart: unless-stopped
+
+    # Option A — construire l'image depuis les sources (ce dossier) :
+    build: .
+
+    # Option B — utiliser l'image pré-construite publiée par GitHub Actions
+    # (plus rapide sur le NAS, pas de compilation). Commente "build: ." ci-dessus
+    # et décommente la ligne suivante :
+    # image: ghcr.io/loupc4/menu-maison:latest
+
+    ports:
+      # gauche = port sur le NAS, droite = port interne (ne pas changer la droite)
+      - "3000:3000"
+
+    environment:
+      # Base SQLite stockée dans le volume persistant
+      DATABASE_URL: /data/menu.db
+      # IMPORTANT : mets ici l'adresse EXACTE par laquelle tu accèdes au site,
+      # sinon l'envoi des formulaires (connexion, recettes...) sera bloqué.
+      # Exemple NAS : http://192.168.1.50:3000   (remplace par l'IP de ton Terramaster)
+      ORIGIN: http://localhost:3000
+      BODY_SIZE_LIMIT: 10M
+
+    volumes:
+      # Persiste la base sur le NAS. ./data sera créé à côté de ce fichier.
+      - ./data:/data
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
