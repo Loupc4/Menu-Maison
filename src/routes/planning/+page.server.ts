@@ -3,10 +3,12 @@ import { recipe, user, type MealSlot } from '$lib/server/db/schema';
 import {
 	clearMealSlot,
 	getWeekPlan,
+	markCooked,
 	randomizeWeek,
 	setExternalSlot,
 	setMealSlot,
-	toggleDayFlag
+	toggleDayFlag,
+	unmarkCooked
 } from '$lib/server/planning';
 import { addDays, startOfWeekMonday, todayISO } from '$lib/date';
 import type { Actions, PageServerLoad } from './$types';
@@ -78,6 +80,21 @@ export const actions: Actions = {
 		const weekStart = startOfWeekMonday(String(formData.get('weekStart') ?? todayISO()));
 		const count = await randomizeWeek(weekStart);
 		return { randomized: count };
+	},
+
+	markCooked: async ({ request }) => {
+		const formData = await request.formData();
+		const date = String(formData.get('date'));
+		const slot = String(formData.get('slot')) as MealSlot;
+		const removeIds = formData.getAll('removeId').map(String);
+		await markCooked(date, slot, removeIds);
+	},
+
+	unmarkCooked: async ({ request }) => {
+		const formData = await request.formData();
+		const date = String(formData.get('date'));
+		const slot = String(formData.get('slot')) as MealSlot;
+		await unmarkCooked(date, slot);
 	},
 
 	toggleFlag: async ({ request }) => {

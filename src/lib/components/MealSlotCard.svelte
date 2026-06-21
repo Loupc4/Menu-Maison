@@ -10,7 +10,14 @@
 		isExternal: boolean;
 		note: string | null;
 		assignedTo: string | null;
+		cookedAt: string | Date | null;
 	} | null;
+
+	type CookPreview = {
+		recipeTitle: string | null;
+		ingredients: string[];
+		matches: { id: string; name: string; quantity: string | null; unit: string | null; location: string | null }[];
+	};
 
 	let {
 		recipes,
@@ -32,6 +39,27 @@
 	let open = $state(false);
 	let pickedId = $state('');
 	let pickForm: HTMLFormElement;
+
+	const isCooked = $derived(!!meal?.cookedAt);
+	let showCook = $state(false);
+	let cookLoading = $state(false);
+	let preview = $state<CookPreview | null>(null);
+
+	async function openCook() {
+		cookLoading = true;
+		try {
+			const res = await fetch('/api/cook-preview', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ date, slot })
+			});
+			preview = await res.json();
+		} catch {
+			preview = { recipeTitle: meal?.recipeTitle ?? null, ingredients: [], matches: [] };
+		}
+		cookLoading = false;
+		showCook = true;
+	}
 
 	const matches = $derived(
 		(query.trim()
@@ -83,6 +111,21 @@
 				</form>
 			</div>
 		</div>
+
+		<div class="mt-2 flex items-center gap-2">
+			{#if isCooked}
+				<span class="badge badge-success badge-sm gap-1">🍳 Cuisiné</span>
+				<form method="POST" action="?/unmarkCooked" use:enhance>
+					<input type="hidden" name="date" value={date} />
+					<input type="hidden" name="slot" value={slot} />
+					<button type="submit" class="btn btn-ghost btn-xs">annuler</button>
+				</form>
+			{:else}
+				<button type="button" class="btn btn-ghost btn-xs" onclick={openCook} disabled={cookLoading}>
+					{cookLoading ? '…' : '🍳 Marquer cuisiné'}
+				</button>
+			{/if}
+		</div>
 	{:else if meal?.isExternal}
 		<div class="flex items-center justify-between gap-2">
 			<span class="text-sm font-medium">🍴 Repas extérieur{meal.note ? ` · ${meal.note}` : ''}</span>
@@ -132,4 +175,67 @@
 		<input type="hidden" name="slot" value={slot} />
 		<input type="hidden" name="recipeId" value={pickedId} />
 	</form>
+
+	{#if showCook && preview}
+		<div class="modal modal-open">
+			<div class="modal-box">
+				<h3 class="text-lg font-bold">
+					🍳 {preview.recipeTitle ?? meal?.recipeTitle ?? 'Recette'} — cuisiné
+				</h3>
+				<form
+					method="POST"
+					action="?/markCooked"
+					use:enhance={() => {
+						return async ({ update }) => {
+							await update();
+							showCook = false;
+						};
+					}}
+				>
+					<input type="hidden" name="date" value={date} />
+					<input type="hidden" name="slot" value={slot} />
+					{#if preview.matches.length}
+						<p class="my-3 text-sm">
+							Ces articles de ta réserve ont servi ? <strong>Coche ceux à retirer du stock</strong>
+							(décoche ce qu'il te reste).
+						</p>
+						<div class="flex flex-col gap-2">
+							{#each preview.matches as m (m.id)}
+								<label class="flex items-center gap-2 text-sm">
+									<input
+										type="checkbox"
+										name="removeId"
+										value={m.id}
+										checked
+										class="checkbox checkbox-sm"
+									/>
+									<span class="font-medium">{m.name}</span>
+									{#if m.quantity || m.unit}
+										<span class="opacity-60">{m.quantity ?? ''} {m.unit ?? ''}</span>
+									{/if}
+									{#if m.location}<span class="badge badge-ghost badge-sm">📍 {m.location}</span>{/if}
+								</label>
+							{/each}
+						</div>
+					{:else}
+						<p class="my-3 text-sm opacity-70">
+							Aucun article de la réserve ne correspond. On marque juste le repas comme cuisiné.
+						</p>
+					{/if}
+					<div class="modal-action">
+						<button type="button" class="btn btn-ghost btn-sm" onclick={() => (showCook = false)}>
+							Annuler
+						</button>
+						<button type="submit" class="btn btn-primary btn-sm">Confirmer</button>
+					</div>
+				</form>
+			</div>
+			<button
+				type="button"
+				class="modal-backdrop"
+				aria-label="Fermer"
+				onclick={() => (showCook = false)}
+			></button>
+		</div>
+	{/if}
 </div>

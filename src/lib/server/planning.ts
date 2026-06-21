@@ -1,6 +1,14 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from './db';
-import { dayPlan, mealPlan, recipe, user, type MealSlot } from './db/schema';
+import {
+	dayPlan,
+	mealPlan,
+	pantryItem,
+	recipe,
+	recipeIngredient,
+	user,
+	type MealSlot
+} from './db/schema';
 import { weekDates } from '$lib/date';
 
 export async function getWeekPlan(weekStart: string) {
@@ -121,6 +129,63 @@ export async function randomizeWeek(weekStart: string) {
 	}
 
 	return filled;
+}
+
+// Pour la confirmation « cuisiné » : ingrédients de la recette du créneau + articles
+// du stock qui semblent correspondre (par nom), à proposer au retrait.
+export async function getCookMatches(date: string, slot: MealSlot) {
+	const [meal] = await db
+		.select({ recipeId: mealPlan.recipeId, recipeTitle: recipe.title })
+		.from(mealPlan)
+		.leftJoin(recipe, eq(mealPlan.recipeId, recipe.id))
+		.where(and(eq(mealPlan.date, date), eq(mealPlan.slot, slot)));
+
+	if (!meal?.recipeId) {
+		return { recipeTitle: null, ingredients: [] as string[], matches: [] };
+	}
+
+	const [ings, pantry] = await Promise.all([
+		db
+			.select({ name: recipeIngredient.name })
+			.from(recipeIngredient)
+			.where(eq(recipeIngredient.recipeId, meal.recipeId)),
+		db.select().from(pantryItem)
+	]);
+
+	const lines = ings.map((i) => i.name);
+	const lowerLines = lines.map((l) => l.toLowerCase());
+
+	const matches = pantry
+		.filter((p) => {
+			const n = p.name.trim().toLowerCase();
+			return n.length > 1 && lowerLines.some((l) => l.includes(n));
+		})
+		.map((p) => ({
+			id: p.id,
+			name: p.name,
+			quantity: p.quantity,
+			unit: p.unit,
+			location: p.location
+		}));
+
+	return { recipeTitle: meal.recipeTitle, ingredients: lines, matches };
+}
+
+export async function markCooked(date: string, slot: MealSlot, removePantryIds: string[]) {
+	if (removePantryIds.length) {
+		await db.delete(pantryItem).where(inArray(pantryItem.id, removePantryIds));
+	}
+	await db
+		.update(mealPlan)
+		.set({ cookedAt: new Date() })
+		.where(and(eq(mealPlan.date, date), eq(mealPlan.slot, slot)));
+}
+
+export async function unmarkCooked(date: string, slot: MealSlot) {
+	await db
+		.update(mealPlan)
+		.set({ cookedAt: null })
+		.where(and(eq(mealPlan.date, date), eq(mealPlan.slot, slot)));
 }
 
 export async function toggleDayFlag(date: string, field: 'isCookingDay' | 'isShoppingDay') {
