@@ -13,6 +13,14 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			// App auto-hébergée sur réseau local privé, servie en HTTP (sans nom de
+			// domaine). On désactive le contrôle d'origine CSRF de SvelteKit pour que
+			// n'importe quelle adresse locale fonctionne (IP, nom .local du NAS...)
+			// sans avoir à configurer ORIGIN. C'est sûr ici : le cookie de session est
+			// en SameSite=Lax, donc jamais envoyé sur un POST cross-site.
+			// Si tu exposes un jour le site sur Internet via HTTPS, remets ce contrôle
+			// (csrf.trustedOrigins) et passe COOKIE_SECURE=true.
+			csrf: { checkOrigin: false },
 			typescript: {
 				config: (config) => ({
 					...config,

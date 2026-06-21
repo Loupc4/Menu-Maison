@@ -12,17 +12,21 @@ services:
     # image: ghcr.io/loupc4/menu-maison:latest
 
     ports:
-      # gauche = port sur le NAS, droite = port interne (ne pas changer la droite)
-      - "3000:3000"
+      # gauche = port sur le NAS, droite = port interne (ne pas changer la droite).
+      # Port 80 => tu tapes juste http://<ip-du-nas> dans le navigateur, sans ":3000".
+      # Si le port 80 est déjà pris sur ton NAS, mets par ex. "8080:3000" et tape
+      # alors http://<ip-du-nas>:8080
+      - "80:3000"
 
     environment:
       # Base SQLite stockée dans le volume persistant
       DATABASE_URL: /data/menu.db
-      # IMPORTANT : mets ici l'adresse EXACTE par laquelle tu accèdes au site,
-      # sinon l'envoi des formulaires (connexion, recettes...) sera bloqué.
-      # Exemple NAS : http://192.168.1.50:3000   (remplace par l'IP de ton Terramaster)
-      ORIGIN: http://localhost:3000
       BODY_SIZE_LIMIT: 10M
+      # Aucune autre variable n'est nécessaire pour un usage en réseau local (HTTP).
+      #
+      # --- Uniquement si tu sers le site en HTTPS (nom de domaine + reverse proxy) ---
+      # COOKIE_SECURE: "true"
+      # ORIGIN: https://menu.mondomaine.fr
 
     volumes:
       # Persiste la base sur le NAS. ./data sera créé à côté de ce fichier.

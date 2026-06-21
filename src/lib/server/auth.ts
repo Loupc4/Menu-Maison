@@ -2,7 +2,13 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
 import { session, user } from './db/schema';
+import { env } from '$env/dynamic/private';
 import type { RequestEvent } from '@sveltejs/kit';
+
+// Sur un réseau local en HTTP, le cookie NE DOIT PAS avoir le flag Secure
+// (sinon le navigateur le refuse et la session ne tient pas). Par défaut donc
+// non-Secure. Passe COOKIE_SECURE=true uniquement si tu sers le site en HTTPS.
+const COOKIE_SECURE = env.COOKIE_SECURE === 'true';
 
 const SESSION_COOKIE = 'session';
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 30; // 30 jours
@@ -70,7 +76,7 @@ export function setSessionCookie(event: RequestEvent, sessionId: string, expires
 		expires: expiresAt,
 		httpOnly: true,
 		sameSite: 'lax',
-		secure: event.url.protocol === 'https:'
+		secure: COOKIE_SECURE
 	});
 }
 

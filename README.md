@@ -28,14 +28,15 @@ La base de données est stockée dans le dossier `./data` (monté en volume) —
 ### Option A — via `docker compose` (recommandé)
 
 1. Récupère le projet sur le NAS (clone git ou copie du dossier).
-2. Ouvre `docker-compose.yml` et **règle la variable `ORIGIN`** sur l'adresse réelle d'accès, par ex. `http://192.168.1.50:3000` (l'IP de ton Terramaster). C'est important : sans ça, l'envoi des formulaires est bloqué.
-3. Lance :
+2. Lance :
 
    ```sh
    docker compose up -d --build
    ```
 
-4. Ouvre `http://IP_DU_NAS:3000`, va sur **/register** pour créer le premier compte, puis connecte-toi.
+3. C'est tout. Ouvre **`http://IP_DU_NAS`** dans le navigateur (voir [Comment y accéder](#-comment-y-accéder) ci-dessous), va sur **/register** pour créer le premier compte, puis connecte-toi.
+
+> Aucune variable d'environnement à régler pour un usage en réseau local. Grâce à `restart: unless-stopped`, le conteneur **redémarre tout seul** après un reboot du NAS — tu ne relances jamais rien.
 
 > 💡 Pour ne pas recompiler sur le NAS, tu peux utiliser l'image pré-construite publiée par GitHub Actions : dans `docker-compose.yml`, commente `build: .` et décommente la ligne `image: ghcr.io/loupc4/menu-maison:latest`, puis `docker compose up -d`.
 
@@ -45,8 +46,7 @@ La base de données est stockée dans le dossier `./data` (monté en volume) —
 docker build -t menu-maison .
 docker run -d \
   --name menu-maison \
-  -p 3000:3000 \
-  -e ORIGIN=http://192.168.1.50:3000 \
+  -p 80:3000 \
   -v /volume1/docker/menu-maison/data:/data \
   --restart unless-stopped \
   menu-maison
@@ -54,18 +54,33 @@ docker run -d \
 
 ### Sur l'interface graphique du NAS Terramaster
 
-Le NAS Terramaster propose une appli Docker (ou Portainer). La voie la plus simple : importer ce `docker-compose.yml` dans Portainer (« Stacks » → coller le contenu), régler `ORIGIN`, et déployer.
+Le NAS Terramaster propose une appli Docker (ou Portainer). La voie la plus simple : importer ce `docker-compose.yml` dans Portainer (« Stacks » → coller le contenu) et déployer — rien à configurer.
+
+---
+
+## 🌐 Comment y accéder
+
+Le but : **taper une adresse simple dans le navigateur**, depuis l'ordi ou le téléphone sur le réseau.
+
+- **Le plus simple** : `http://IP_DU_NAS` (ex. `http://192.168.1.50`). Comme on utilise le port 80, **pas besoin de `:3000`**.
+- **Sans nom de domaine, n'importe quelle adresse locale fonctionne** (IP, ou le nom `.local` de ton NAS type `http://mon-nas.local`) — aucune config nécessaire.
+- 📌 **Pour que l'adresse ne change jamais**, donne une IP fixe à ton NAS : soit dans TOS (Panneau de configuration → Réseau → IP manuelle), soit via une « réservation DHCP » dans ton box/routeur. Tu peux alors mettre l'adresse en favori une bonne fois pour toutes.
+
+> Pourquoi c'est si simple : l'app est servie en HTTP sur ton réseau privé, donc le contrôle d'origine CSRF est désactivé et le cookie de session n'exige pas HTTPS. La sécurité reste assurée par le cookie `SameSite=Lax`. Si un jour tu exposes le site sur Internet en HTTPS, voir le tableau ci-dessous.
 
 ---
 
 ## 🔧 Variables d'environnement
 
+En réseau local, **rien à configurer**. Les variables ci-dessous ne servent que pour des cas avancés.
+
 | Variable          | Défaut          | Rôle |
 |-------------------|-----------------|------|
 | `DATABASE_URL`    | `/data/menu.db` (Docker) | Chemin du fichier SQLite |
-| `ORIGIN`          | —               | **À définir en prod** : URL exacte d'accès (ex. `http://192.168.1.50:3000`) |
-| `PORT`            | `3000`          | Port d'écoute |
+| `PORT`            | `3000`          | Port d'écoute interne |
 | `BODY_SIZE_LIMIT` | `10M`           | Taille max d'une requête (uploads) |
+| `COOKIE_SECURE`   | `false`         | Mettre `true` **seulement** si servi en HTTPS |
+| `ORIGIN`          | —               | URL publique exacte, **seulement** en HTTPS derrière un domaine/reverse proxy |
 
 ## 💾 Sauvegarde
 
